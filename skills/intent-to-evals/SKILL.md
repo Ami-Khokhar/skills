@@ -1,52 +1,38 @@
 ---
 name: intent-to-evals
-description: Use when the user can describe what they want but success is still subjective. Clarify the intended outcome through examples, then turn it into repeatable checks an agent can use to improve its work.
+description: Turn agreed user intent and examples into repeatable evals using executable code graders or LLM graders with explicit decision rules.
 ---
 
-# Intentivals
+# Intent to evals
 
-The user may recognize a good result before they can explain what makes it good.
-Learn which differences matter to them and why. Turn that understanding into
-checks that still work when the next result looks different from the examples.
+## Work with clarify-intent
 
-## Clarify the vision
+If the conversation already contains a confirmed intent, use the latest accepted output, the user's reason for preferring it, and any cases they distinguished. Go straight to designing checks.
 
-Start with the request. Describe who will use the result, in what situation,
-and what success would look like in use. Use an existing version if one is
-available. For a new idea, sketch a small example of the experience.
+If the intended output is fuzzy, invoke [clarify-intent](../clarify-intent/SKILL.md). Follow its rounds with the user. Resume eval design when the user confirms the example and the purpose it serves. Turn confirmed distinctions into grading criteria. Treat incidental details of a mockup as implementation choices unless the user said they matter.
 
-When two plausible readings would change what you build or how you judge it,
-show the user the smallest example that makes the difference visible. Ask
-which is closer and why. Leave room for the user to reject both or combine them.
-
-When feedback like “too long” could mean either “cut the detail” or “help me
-find the point sooner,” show both edits of the same passage and ask which is
-closer and why.
-
-State what you learned in the user's terms. If you're unsure whether the
-preference generalizes, predict what the user would prefer in a different
-example and ask what you missed. Stop asking when the remaining uncertainty
-would leave both the work and its checks unchanged.
+If designing or testing a grader exposes a new ambiguity, return to clarify-intent with the specific output whose verdict is unclear. For example, if a seller mockup uses “Viewed,” show a version using a checkmark when deciding whether the literal label matters. Use the user's feedback to revise the affected check and rerun it on the accepted example and a near miss.
 
 ## Design the checks
 
-For each distinction that matters, ask what evidence would let a fresh
-evaluator recognize it.
+Give each check a realistic input, the evidence available to the grader, and a precise pass condition. Include a near miss that would change the verdict. Keep separate requirements independently gradable. Mark a failure as disqualifying only when the agreed intent warrants it.
 
-- For a fact or constraint, use code and an answer key derived from the source.
-- For an ability, give the intended user or a fresh agent a realistic task
-  and observe whether they succeed under the conditions that matter.
-- For a preference, use a blind comparison. Let the evaluator return a tie.
-  Check whether its choices agree with the user's on fresh examples.
+Use a code grader for mechanically decidable properties. Deliver the executable assertion or function, its input format, and a failure message showing expected and observed values. For example, given opened seller IDs and rendered rows, compare each row's visited state to membership in the opened set. A case containing both opened and unopened sellers catches an implementation that marks every row visited.
 
-Choose the simplest check that captures the intent. Explain why its result
-matters. Specify its inputs, procedure, grading rule, and what a failure
-should show the agent. Identify which failures outweigh an otherwise better
-score. Keep distinct preferences separate while their tradeoff is unresolved.
+Use an LLM grader when meaning or judgment matters. Deliver the actual grader prompt. Supply the task, relevant source facts, candidate output, and rubric. Define each verdict through observable evidence, allow equivalent wording, and ask for a verdict plus the evidence behind it. Define what to return when required evidence is missing. For a relative preference, compare candidates blind and allow a tie.
+
+For example, a decision-request grader could say: “The project brief says release approval is pending. Inspect the opening sentence. Pass if it asks the recipient to decide whether the release may proceed. Fail if it only reports pending approval or asks for a general update. Return the verdict and quote the phrase supporting it. If the brief is missing, return insufficient evidence.” A separate case should cover a routine update if the user's intent also specifies that situation.
+
+## Link graders to the decision record
+
+Use the same intent document as clarify-intent. When starting with agreed intent from a conversation, capture the decision, its purpose, the sample and supporting user feedback there first. Mark any inferred preference as provisional.
+
+For each grader record its decision ID, why the check measures that decision, the evidence for its pass boundary, its runnable location or exact prompt, and its labeled cases. Distinguish user-approved labels from agent predictions. Record disagreements during verification and what changed as a result. If a verdict depends on an unconfirmed preference, take that case back to the user through clarify-intent.
 
 ## Verify the checks
 
 Run each check on an example the user accepts and on a plausible near miss.
+For an LLM grader, repeat the same labeled cases under fixed settings and compare verdicts across runs and against the labels. Revise ambiguous rubric language and retest on fresh examples.
 Try to produce something the check rewards that the user would reject.
 Use any disagreement to refine the check or clarify the intended outcome.
 Keep a criterion under human review while its automated check is unreliable.
@@ -64,3 +50,5 @@ Use fresh cases to confirm a candidate and the agreed rule to keep or reject it.
 
 If the user's vision changes or a check proves misleading, update the check
 and re-evaluate the baseline before comparing revisions again.
+
+When iterative improvement is requested, record each candidate revision, the change and why it might help, the grader and case-set versions, the baseline and candidate verdicts, and the reason to keep or revert. Use held-out cases and preserve required checks when selecting a winner. Stop at the agreed target or iteration budget. If the intent changes, link the new decision and score both candidates against the revised target.

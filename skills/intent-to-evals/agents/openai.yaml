@@ -1,4 +1,4 @@
 interface:
-  display_name: "Intentivals"
-  short_description: "Turn subjective feedback into repeatable checks"
-  default_prompt: "Use $intent-to-evals to help me clarify what good looks like and design checks for it."
+  display_name: "Intent to Evals"
+  short_description: "Turn agreed intent into code or LLM graders"
+  default_prompt: "Use $intent-to-evals to turn my agreed intent into repeatable checks with explicit grading rules."
